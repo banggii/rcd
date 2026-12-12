@@ -876,7 +876,7 @@ a.ch.rqgo{text-decoration:none;display:inline-flex;align-items:center;gap:6px;bo
 const RAW=[];
 function recCov(){const m=new Map();try{const d=WKD.rec;if(d&&d.rows){const hd=d.hd||[],ix=h=>hd.findIndex(v=>NK(v)==NK(h)),i1=ix('ชื่อผู้สมัคร'),i2=ix('วันที่ขอจัดจ้าง'),i3=ix('วันที่เริ่มงาน');if(i1>=0)d.rows.forEach(r=>{const k=mrRN(r[i1]);if(!k)return;if(!m.has(k))m.set(k,[]);[i2,i3].forEach(i=>{if(i>=0){const v=toDay(r[i]);if(v!=null)m.get(k).push(v)}})})}}catch(e){}return m}
 function recHas(M,k,ds){if(!M.has(k))return false;const R=M.get(k),D=(ds||[]).filter(v=>v!=null);if(!R.length||!D.length)return true;return R.some(a=>D.some(b=>Math.abs(a-b)<=60))}
-function tfLab(t){return t&&t.k=='pa'?'ปรับตำแหน่ง':'โอนย้าย'}var NRCD=1,DEPL=new Set(),SECL=new Set();function nToday(){const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)}function nSpKey(v){return v=='or1'||v=='or2'?'or':v}function nSpOn(v){v=v||(typeof st!='undefined'&&st?st.view:'');if(v=='mr')return false;try{const o=orX().sp||{},m=o.v||{},k=nSpKey(v);return k in m?!!m[k]:(k=='tr'||k=='or'?!!o.on:false)}catch(e){return false}}function nSpSet(v,b){const k=nSpKey(v);orXSet(o=>{o.sp=Object.assign({},o.sp||{});o.sp.v=Object.assign({},o.sp.v||{},{[k]:!!b})})}function depOk(x){return !DEPL.size||DEPL.has(x)}function secOk(x){return !SECL.size||SECL.has(x)}
+function tfLab(t){return t&&t.k=='pa'?'ปรับตำแหน่ง':'โอนย้าย'}var NRCD=1,DEPL=new Set(),SECL=new Set();var NTDT=0,NTDV=0;function nToday(){const n=Date.now();if(n-NTDT<1000)return NTDV;const d=new Date(n);NTDT=n;NTDV=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);return NTDV}function nSpKey(v){return v=='or1'||v=='or2'?'or':v}function nSpOn(v){v=v||(typeof st!='undefined'&&st?st.view:'');if(v=='mr')return false;try{const o=orX().sp||{},m=o.v||{},k=nSpKey(v);return k in m?!!m[k]:(k=='tr'||k=='or'?!!o.on:false)}catch(e){return false}}function nSpSet(v,b){const k=nSpKey(v);orXSet(o=>{o.sp=Object.assign({},o.sp||{});o.sp.v=Object.assign({},o.sp.v||{},{[k]:!!b})})}function depOk(x){return !DEPL.size||DEPL.has(x)}function secOk(x){return !SECL.size||SECL.has(x)}
 /*TO-ENGINE*/
 const NF='ไม่พบใน ข้อมูลพนักงาน',NR='ยังไม่มีข้อมูลสาเหตุ',NRS='ไม่ระบุสาเหตุ',VT={v:'สมัครใจ',i:'ไม่สมัครใจ',u:'ยังไม่จัดประเภท',n:NR};
 const ymd=(y,m,d)=>{if(y>2400)y-=543;if(!(m>=1&&m<=12&&d>=1&&d<=31&&y>=1900))return null;return Math.floor(Date.UTC(y,m-1,d)/864e5)};
@@ -6675,20 +6675,27 @@ window.NRCD=1;
 WKK.nh={n:'รายงานรายชื่อพนักงานเข้าใหม่',h:['รหัสพนักงาน','วันที่เริ่มงาน','Pay Type','EmployeeType'],fn:/พนักงานเข้าใหม่/};WKMK.nh=['รหัสพนักงาน'];
 const NHSENS=/บัตรประชาชน|ประจำตัวประชาชน|bank|บัญชี|วันเกิด|เงินเดือน|salary/i;
 {const s0=wkStore;wkStore=function(k,a,hi,name,ts){const r=s0.apply(this,arguments);try{if(k=='nh'&&WKD.nh){const d=WKD.nh,bad=d.hd.map((h,i)=>NHSENS.test(h)?i:-1).filter(i=>i>=0);if(bad.length){d.hd=d.hd.map((h,i)=>bad.includes(i)?'':h);d.rows=d.rows.map(r=>{const x=r.slice();bad.forEach(i=>{if(i<x.length)x[i]=null});return x})}}}catch(e){}NHC=null;return r}}
-const nidK=v=>{const s=String(v??'').trim();return /^\d+$/.test(s)?String(+s):s};
+const NIDC=new Map();const nidK=v=>{if(typeof v==='number')return String(v);let r=NIDC.get(v);if(r!==undefined)return r;const s=String(v??'').trim();r=/^\d+$/.test(s)?String(+s):s;if(NIDC.size>500000)NIDC.clear();NIDC.set(v,r);return r};
 let NHC=null;function nhRows(){const W=WKD&&WKD.nh;if(!W||!W.rows)return [];if(NHC&&NHC.w===W&&NHC.n===W.rows.length)return NHC.r;let r=[];try{const C=wkCol('nh'),id=C('รหัสพนักงาน'),nm=C('ชื่อพนักงาน'),sd=C('วันที่เริ่มงาน'),ps=C('ตำแหน่ง'),dp=C('ฝ่าย/สำนัก'),sc=C('แผนก'),py=C('Pay Type'),jr=C('Job Role');
  r=W.rows.map(x=>({id:wkS(id(x)),name:wkS(nm(x)),sd:toDay(sd(x)),pos:wkS(ps(x)),jrole:wkS(jr(x)),dep:wkS(dp(x))||'-',sec:wkS(sc(x))||'-',pay:wkS(py(x)),et:wkS(C('EmployeeType')(x)),emt:wkS(C('EmploymentType')(x)),_nh:1})).filter(o=>o.id&&o.sd!=null)}catch(e){r=[]}NHC={w:W,n:W.rows.length,r};return r}
 /* ---- คำนวณ ---- */
 const nOk=x=>{try{return !orLvX(x)}catch(e){return true}};
-function nFlows(q,F){const C=orRowsCk(q),P=orRowsCk(ckPrev(q)),fd=orFirst(q),ld=orLast(q),ldp=fd-1,lv=(LV||[]).filter(nOk),sp=orSpRow(),spid=sp?nidK(sp.id):'';
- const notSp=r=>nidK(r.id)!==spid;
- /* คนเข้า: รวมจากไฟล์เข้าใหม่ + ไฟล์สิ้นเดือน + ไฟล์ลาออก (ไม่นับซ้ำ) */
- const H=new Map();const addH=r=>{if(r.sd==null||r.sd<fd||r.sd>Math.min(ld,nToday())||!notSp(r))return;const k=nidK(r.id);if(!H.has(k)||r._nh)H.set(k,r)};(C||[]).forEach(addH);lv.forEach(addH);nhRows().forEach(addH);
- const hire=[...H.values()].map(nFixHire).filter(F),h1=hire.filter(r=>r.sd===fd),hm=hire.filter(r=>r.sd>fd);
- /* คนออก: ตามวันที่สิ้นสุดงาน */
- const lvm=lv.filter(x=>x.ed!=null&&x.ed>=fd&&x.ed<=Math.min(ld,nToday()-1)&&notSp(x)&&F(x)),lvLast=lvm.filter(x=>x.ed===ld);
- /* ออกวันสิ้นเดือนก่อน (Resign Date วันที่ 1) — ตัดจากยอดต้นเดือน ใช้ข้อมูลแถวในไฟล์เดือนก่อน */
- const Pm=new Map((P||[]).map(r=>[nidK(r.id),r]));const o1=lv.filter(x=>x.ed===ldp&&notSp(x)).map(x=>Pm.get(nidK(x.id))||x).filter(F);
+/* v154: ส่วนที่ไม่ขึ้นกับตัวกรอง (คนเข้า/คนออกของเดือน) คำนวณครั้งเดียวต่อเดือนแล้วเก็บไว้ — ผลเหมือนเดิม เร็วขึ้น */
+const NFC=new Map();let NLVOK=null;
+function nLvOk(){const L=LV||[];if(NLVOK&&NLVOK.a===L&&NLVOK.n===L.length)return NLVOK.r;const r=L.filter(nOk);NLVOK={a:L,n:L.length,r};return r}
+function nFlowBase(q){const C=orRowsCk(q),P=orRowsCk(ckPrev(q)),L=LV||[],NH=nhRows(),sp=orSpRow(),spk=sp?JSON.stringify(sp):'',td=nToday(),EI=empIdx();
+ const c=NFC.get(q);if(c&&c.C===C&&c.P===P&&c.Cn===(C?C.length:-1)&&c.Pn===(P?P.length:-1)&&c.L===L&&c.Ln===L.length&&c.NH===NH&&c.NHn===NH.length&&c.spk===spk&&c.td===td&&c.EI===EI)return c;
+ const fd=orFirst(q),ld=orLast(q),ldp=fd-1,lv=nLvOk(),spid=sp?nidK(sp.id):'';
+ const notSp=r=>nidK(r.id)!==spid,lim=Math.min(ld,td);
+ const H=new Map();const addH=r=>{if(r.sd==null||r.sd<fd||r.sd>lim||!notSp(r))return;const k=nidK(r.id);if(!H.has(k)||r._nh)H.set(k,r)};(C||[]).forEach(addH);lv.forEach(addH);NH.forEach(addH);
+ const hireAll=[...H.values()].map(nFixHire);
+ const lim2=Math.min(ld,td-1),lvmAll=lv.filter(x=>x.ed!=null&&x.ed>=fd&&x.ed<=lim2&&notSp(x));
+ const Pm=new Map((P||[]).map(r=>[nidK(r.id),r]));const o1All=lv.filter(x=>x.ed===ldp&&notSp(x)).map(x=>Pm.get(nidK(x.id))||x);
+ const o={C,P,Cn:C?C.length:-1,Pn:P?P.length:-1,L,Ln:L.length,NH,NHn:NH.length,spk,td,EI,sp,fd,ld,hireAll,lvmAll,o1All,Pm};if(NFC.size>300)NFC.clear();NFC.set(q,o);return o}
+function nFlows(q,F){const B=nFlowBase(q),C=B.C,P=B.P,fd=B.fd,ld=B.ld,sp=B.sp,Pm=B.Pm;
+ const hire=B.hireAll.filter(F),h1=hire.filter(r=>r.sd===fd),hm=hire.filter(r=>r.sd>fd);
+ const lvm=B.lvmAll.filter(F),lvLast=lvm.filter(x=>x.ed===ld);
+ const o1=B.o1All.filter(F);
  const spn=sp&&F(sp)?1:0,Pf=P?P.filter(F):null,Cf=C?C.filter(F):null;
  const S=Pf?Pf.length-o1.filter(r=>Pm.has(nidK(r.id))).length+h1.length+spn:null,E=Cf?Cf.length+spn:null;
  const calc=S!=null?S+hm.length-lvm.length+lvLast.length:null;
@@ -6702,8 +6709,9 @@ try{const c=document.createElement('style');c.textContent=`.nchk-ok{color:#15803
 
 /* ===== NewRCDv1 (2): การ์ด "ตรวจยอดพนักงาน" ใน Manpower Movement — ยอดไหลต่อเนื่องจาก ธ.ค. 64 · คนออกตาม Resign Date ===== */
 const nRd=x=>{const r=x.rd!=null&&isFinite(x.rd)?+x.rd:(x.ed!=null?x.ed+1:null);return r!=null&&r>nToday()?null:r};
+let NLVI=null;function nLvIdx(){const L=LV||[];if(NLVI&&NLVI.a===L&&NLVI.n===L.length)return NLVI.m;const m=new Map();for(const x of L){const k=nidK(x.id);let a=m.get(k);if(!a)m.set(k,a=[]);a.push(x)}NLVI={a:L,n:L.length,m};return m}
 function nFixHire(r){if(!r||r.sd==null)return r;try{const lim=dayCk(r.sd),E=(empIdx().get(tIdK(r.id))||[]).filter(x=>pkCk(x.pk)>=lim).sort((a,b)=>a.pk-b.pk),e=E[0];
- if(e)return {...e,sd:r.sd,_nh:r._nh,_hsrc:'EmpBase'};const k=nidK(r.id),l=(LV||[]).find(x=>nidK(x.id)===k&&x.sd===r.sd)||(LV||[]).find(x=>nidK(x.id)===k&&(x.ed==null||x.ed>=r.sd));if(l&&!r.lv&&r.ed==null)return {...r,dep:l.dep||r.dep,sec:l.sec||r.sec,pos:l.pos||r.pos,pay:l.pay||r.pay,_hsrc:'ลาออก'}}catch(e){}return r}
+ if(e)return {...e,sd:r.sd,_nh:r._nh,_hsrc:'EmpBase'};const k=nidK(r.id),LA=nLvIdx().get(k)||[],l=LA.find(x=>x.sd===r.sd)||LA.find(x=>x.ed==null||x.ed>=r.sd);if(l&&!r.lv&&r.ed==null)return {...r,dep:l.dep||r.dep,sec:l.sec||r.sec,pos:l.pos||r.pos,pay:l.pay||r.pay,_hsrc:'ลาออก'}}catch(e){}return r}
 function nHires(fd,ld){const H=new Map(),sp=orSpRow(),spid=sp?nidK(sp.id):'';const add=r=>{if(r.sd==null||r.sd<fd||r.sd>Math.min(ld,nToday())||nidK(r.id)===spid)return;const k=nidK(r.id);if(!H.has(k)||r._nh)H.set(k,r)};
  const cks=orPkIdx().cks;cks.forEach(c=>{const R=orRowsCk(c);if(R&&orFirst(c)<=ld+40&&orLast(c)>=fd)R.forEach(add)});(LV||[]).filter(nOk).forEach(add);nhRows().forEach(add);return [...H.values()].map(nFixHire)}
 function nFlowTable(F){const cks=orPkIdx().cks.slice().sort((a,b)=>a-b);if(cks.length<2)return null;let base=cks.includes(202112)?202112:cks[0];const months=cks.filter(c=>c>base);
@@ -7492,4 +7500,6 @@ setTimeout(function(){if(S.state==='running'){S.error='timeout (25 min)';finish(
 main().catch(function(e){S.error='exception: '+String(e&&e.message||e);return finish()});
 })();
 </script>
+<script>/* v154: ล้างแคชการคำนวณทุกครั้งที่วาดหน้าใหม่ กันค่าเก่าค้างเมื่อข้อมูลเปลี่ยน */
+{const r0=render;render=function(){try{NFC.clear();NLVOK=null;NLVI=null}catch(e){}return r0.apply(this,arguments)}}</script>
 </body></html>
