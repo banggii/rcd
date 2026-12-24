@@ -25,7 +25,9 @@ location.reload()}catch(e){Storage.prototype.setItem=SI;window.__HRBOOT=false;co
 <script>/* v153: เปิดแบบออนไลน์ (เช่น GitHub Pages) — ข้อมูลทีมไม่ได้อยู่บนเว็บ
    อ่าน hr-data.js / hr-stamp.js / hr-live.js จากโฟลเดอร์ทีม (RCD) ที่เลือกไว้ในเครื่องแทน */
 (function(){
-var ON=!(location.protocol==='file:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname));window.RCD_ONLINE=ON;if(!ON)return;try{localStorage.removeItem('hr_local_at')}catch(e){}
+var ON=!(location.protocol==='file:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname));/* อยู่ในกรอบของหน้าอื่น (เช่น Artifact ใน claude.ai) เบราว์เซอร์ไม่ให้เลือกโฟลเดอร์ → ไม่ใช้โหมดนี้ */
+try{if(window.self!==window.top)ON=false}catch(e){ON=false}
+window.RCD_ONLINE=ON;if(!ON)return;try{localStorage.removeItem('hr_local_at')}catch(e){}
 function idb(){return new Promise(function(res,rej){var q=indexedDB.open('hrdash',1);q.onupgradeneeded=function(){q.result.createObjectStore('kv')};q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}})}
 function iget(k){return idb().then(function(db){return new Promise(function(res){var r=db.transaction('kv').objectStore('kv').get(k);r.onsuccess=function(){res(r.result||null)};r.onerror=function(){res(null)}})}).catch(function(){return null})}
 function iset(k,v){return idb().then(function(db){return new Promise(function(res,rej){var w=db.transaction('kv','readwrite');w.objectStore('kv').put(v,k);w.oncomplete=res;w.onerror=function(){rej(w.error)}})})}
