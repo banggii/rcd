@@ -9106,7 +9106,7 @@ async function rootEnsure(ids){if(!ROOT)return;if(!rootSlots().some(s=>ids(s)&&r
 {const r0=fpRun;fpRun=async function(){try{await rootHydrate()}catch(e){}
  /* อ่าน Empnew ก่อน แล้วค่อยอัปเดตส่วนอื่น · ต่อแถวผลในตารางสรุป */
  let q=null;if(ENWH){window.ENWQ=q={};showUp('อัปเดตข้อมูล','<p class="av">กำลังอ่าน <b>Empnew</b>…</p>');try{if(await fPerm(ENWH,false))await fpTO(enwFromDir(false),120e3);else q.err='ไม่ได้รับสิทธิ์อ่านโฟลเดอร์'}catch(e){q.err=e.message}window.ENWQ=null}
- const x=await r0.apply(this,arguments);if(q){try{const h=`<tr><td>พนักงานเข้าใหม่ (Empnew)</td><td>${esc(ENWH?ENWH.name:'-')}</td><td><span class="pl ${q.ok?'pm':'pr'}">${q.ok?'อัปเดตแล้ว':'ไม่สำเร็จ'}</span> ${q.ok?fmt(ENW.rows.length)+' แถว':esc(q.err||'อ่านไม่เสร็จในเวลาที่กำหนด')}</td></tr>`,tb=!$('#upm').hidden&&/^อัปเดต/.test($('#upt').textContent)&&$('#upb table');if(tb)tb.insertAdjacentHTML('beforeend',h);else eiToast(q.ok?'อัปเดต Empnew แล้ว':'อัปเดต Empnew ไม่สำเร็จ: '+(q.err||''))}catch(e){}}return x}}
+ const x=await r0.apply(this,arguments);if(q){try{const h=`<tr><td>พนักงานเข้าใหม่ (Empnew)</td><td>${esc(ENWH?ENWH.name:'-')}</td><td><span class="pl ${q.ok?'pm':AUTO?'pd':'pr'}">${q.ok?'อัปเดตแล้ว':AUTO?'ข้าม':'ไม่สำเร็จ'}</span> ${q.ok?fmt(ENW.rows.length)+' แถว':esc(q.err||'อ่านไม่เสร็จในเวลาที่กำหนด')}</td></tr>`,tb=!$('#upm').hidden&&/^อัปเดต/.test($('#upt').textContent)&&$('#upb table');if(tb)tb.insertAdjacentHTML('beforeend',h);else eiToast(q.ok?'อัปเดต Empnew แล้ว':'อัปเดต Empnew ไม่สำเร็จ: '+(q.err||''))}catch(e){}}return x}}
 /* ปุ่มอนุญาตทั้งหมด: ขอต่อกันทีละโฟลเดอร์ ถ้าเบราว์เซอร์ให้กดใหม่ จะหยุดแล้วให้กดต่อ */
 async function fpAllow(){const Q=FPQ;if(!Q||Q.all)return;Q.all=1;Q.stop=0;const left=()=>Q.G.filter(g=>g.s!='granted'),tried=new Set();
  for(;;){const g=left().find(x=>!tried.has(x));if(!g)break;tried.add(g);
@@ -9409,7 +9409,9 @@ async function writeStatus(){
   }catch(e){return false}
 }
 function handles(){
-  var H=[];function add(h,n){if(h&&!H.some(function(x){return x.h===h}))H.push({h:h,n:n})}
+  var H=[];function add(h,n,o){if(h&&!H.some(function(x){return x.h===h}))H.push({h:h,n:n,opt:!!o})}
+  /* use the app's own list (includes Empnew and the main folder); Empnew is optional: it never blocks publishing */
+  try{if(typeof fAllHandles==='function'){fAllHandles().forEach(function(x){add(x.h,x.n,typeof ENWH!=='undefined'&&x.h===ENWH)});if(H.length)return H}}catch(e){}
   try{FALLK.forEach(function(k){if(FOL[k]&&FOL[k].h)add(FOL[k].h,(typeof FALLN!=='undefined'&&FALLN[k])||k)})}catch(e){}
   try{add(RQFOL,'Request')}catch(e){}
   try{add(WKFOL,'Weekly');Object.entries(WKFK||{}).forEach(function(e){add(e[1],'Weekly:'+e[0])})}catch(e){}
@@ -9448,23 +9450,25 @@ function overlay(msg){
 function overlayOff(){var o=document.getElementById('rcd-auto-ov');if(o&&o.parentNode)o.parentNode.removeChild(o)}
 /* Chrome gives folder access back only after a real click on the page. Wait for one click, then restore every folder in that click. */
 var WAITMS=600000; /* 10 minutes for the person to click Allow on the Chrome folder prompts */
-function restore(H,check){
+var OPTMS=120000; /* only optional folders missing: wait 2 minutes, then go on without them */
+function restore(H,check,ms){
+  ms=ms||WAITMS;
   return new Promise(function(resolve){
     var busy=false,done=false,tries=0,evs=['click','keydown'],tm=null;
     function fin(m){if(done)return;done=true;clearTimeout(tm);evs.forEach(function(e){window.removeEventListener(e,onG,true)});overlayOff();resolve(m)}
     function onG(){
       if(busy||done)return;busy=true;tries++;
-      setT('ALLOW');overlay('RCD auto mode: please click Allow on every Chrome folder prompt (waiting up to 10 minutes)');
+      setT('ALLOW');overlay('RCD auto mode: please click Allow on every Chrome folder prompt (waiting up to '+Math.round(ms/60000)+' minutes)');
       var ps=[];
-      H.forEach(function(x){try{ps.push(TO(x.h.requestPermission({mode:'read'}),WAITMS,'err'))}catch(e){}});
-      try{ps.push(TO(dir().requestPermission({mode:'readwrite'}),WAITMS,'err'))}catch(e){}
+      H.forEach(function(x){try{ps.push(TO(x.h.requestPermission({mode:'read'}),ms,'err'))}catch(e){}});
+      try{ps.push(TO(dir().requestPermission({mode:'readwrite'}),ms,'err'))}catch(e){}
       Promise.all(ps).then(function(){return check()}).then(function(m){
         if(done)return;
         if(!m.length||tries>=3)fin(m);else{busy=false;setT('WAIT');overlay('RCD auto mode: '+m.length+' folder(s) not restored - click again')}
       },function(){fin(['restore failed'])})
     }
     setT('WAIT');overlay('RCD auto mode: click anywhere to restore folder access');
-    tm=setTimeout(function(){check().then(fin,function(){fin(['check failed'])})},WAITMS);
+    tm=setTimeout(function(){check().then(fin,function(){fin(['check failed'])})},ms);
     evs.forEach(function(e){window.addEventListener(e,onG,true)})
   })
 }
@@ -9478,25 +9482,27 @@ async function main(){
   }
   if(!ready){var nh=0;try{nh=handles().length}catch(e){}S.error='app-not-ready: team folder '+(dir()?'found':'NOT found')+', linked folders '+nh+' (wrong Chrome profile?)';return finish()}
   try{if(typeof WKREADY!=='undefined')await WKREADY}catch(e){}
+  try{if(typeof ROOTRDY!=='undefined')await TO(ROOTRDY,30000,0)}catch(e){}
   await sleep(2500);
   await writeStatus();
   /* 2. permissions: read for every source folder, read+write for the team folder */
-  var H=handles();
+  var H=handles(),need=[];
   async function check(){
-    var miss=[];
+    var miss=[];need=[];
     for(var i=0;i<H.length;i++){
       var st=await TO(H[i].h.queryPermission({mode:'read'}),8000,'err');
-      if(st!=='granted')miss.push(String(H[i].h.name||H[i].n)+' ('+st+')')
+      if(st!=='granted'){var mt=String(H[i].h.name||H[i].n)+' ('+st+')';miss.push(mt);if(!H[i].opt)need.push(mt)}
     }
     var wst=await TO(dir().queryPermission({mode:'readwrite'}),8000,'err');
-    if(wst!=='granted')miss.push('team folder '+String(dir().name||'')+' write ('+wst+')');
+    if(wst!=='granted'){var mw='team folder '+String(dir().name||'')+' write ('+wst+')';miss.push(mw);need.push(mw)}
     return miss
   }
   var miss=await check();
-  if(miss.length)miss=await restore(H,check);
-  if(miss.length){S.error='permission-needed';S.missing=miss;return finish()}
+  if(miss.length){await restore(H,check,need.length?WAITMS:OPTMS);miss=await check()}
+  S.missing=miss;
+  if(need.length){S.error='permission-needed';return finish()}
   setT('RUN');
-  S.note='folders checked: '+H.length;
+  S.note='folders checked: '+H.length+(miss.length?'; skipped (no permission): '+miss.join(', '):'');
   /* 3. update every folder; if a month of old data would disappear, skip that folder instead of asking */
   try{if(typeof fAllAsk==='function')fAllAsk=function(){return Promise.resolve(false)}}catch(e){}
   await fAll();
